@@ -1,3 +1,5 @@
+import sys
+sys.setrecursionlimit(10000)
 import os
 from collections import deque
 

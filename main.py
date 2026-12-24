@@ -52,9 +52,8 @@ def dinic_max_flow(n, edges, s, t):
                         au[i][2] -= pushed
                         adj[v][rev][2] += pushed
                         total += pushed
-                        if not au[i][2]:
-                            i += 1
-                        continue
+                        if au[i][2]:
+                            continue
                 i += 1
             it[u] = i
             return total

@@ -1,0 +1,78 @@
+import os
+from collections import deque
+
+def dinic_max_flow(n, edges, s, t):
+    """Dinic's algorithm on adjacency lists of [to, rev_index, cap]."""
+    adj = [[] for _ in range(n)]
+    def add_edge(u, v, cap):
+        if cap == 0 or u == v:
+            return
+        adj[u].append([v, len(adj[v]), cap])
+        adj[v].append([u, len(adj[u]) - 1, 0])
+    for u, v, cap in edges:
+        add_edge(u, v, cap)
+    flow = 0
+    INF = 1 << 62
+    while True:
+        level = [-1] * n
+        level[s] = 0
+        dq = deque([s])
+        while dq:
+            u = dq.popleft()
+            for v, _rev, cap in adj[u]:
+                if cap and level[v] < 0:
+                    level[v] = level[u] + 1
+                    dq.append(v)
+        if level[t] < 0:
+            return flow
+        it = [0] * n
+        def dfs(u, f):
+            if u == t:
+                return f
+            total = 0
+            au = adj[u]
+            i = it[u]
+            while i < len(au) and total < f:
+                it[u] = i
+                v, rev, cap = au[i]
+                if cap and level[v] == level[u] + 1:
+                    pushed = dfs(v, f - total if f - total < cap else cap)
+                    if pushed:
+                        au[i][2] -= pushed
+                        adj[v][rev][2] += pushed
+                        total += pushed
+                        continue
+                i += 1
+            it[u] = i
+            return total
+        while True:
+            pushed = dfs(s, INF)
+            if not pushed:
+                break
+            flow += pushed
+
+def main():
+    in_dir = os.environ.get('MAKEFUN_INPUT_DIR') or '/input'
+    out_dir = os.environ.get('MAKEFUN_OUTPUT_DIR') or '/output'
+    name = None
+    for fn in os.listdir(in_dir):
+        if fn.endswith('.in'):
+            name = fn
+            break
+    if name is None:
+        return
+    with open(os.path.join(in_dir, name), 'rb') as f:
+        toks = f.read().split()
+    it = iter(toks)
+    t = int(next(it))
+    out = []
+    for _ in range(t):
+        n = int(next(it)); m = int(next(it)); s = int(next(it)); d = int(next(it))
+        edges = [(int(next(it)), int(next(it)), int(next(it))) for _ in range(m)]
+        out.append(str(dinic_max_flow(n, edges, s, d)))
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, name[:-3] + '.out'), 'w') as f:
+        f.write('\n'.join(out) + '\n')
+
+if __name__ == '__main__':
+    main()

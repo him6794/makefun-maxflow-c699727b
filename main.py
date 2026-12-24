@@ -27,10 +27,10 @@ def dinic_max_flow(n, edges, s, t):
         dq = deque([s])
         while dq:
             u = dq.popleft()
-            for v, _rev, cap in adj[u]:
-                if cap and level[v] < 0:
-                    level[v] = level[u] + 1
-                    dq.append(v)
+            for e in adj[u]:
+                if e[2] and level[e[0]] < 0:
+                    level[e[0]] = level[u] + 1
+                    dq.append(e[0])
         if level[t] < 0:
             return flow
         if flow >= ub:

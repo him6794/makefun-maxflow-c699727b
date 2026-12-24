@@ -24,12 +24,13 @@ def dinic_max_flow(n, edges, s, t):
     while True:
         level = [-1] * n
         level[s] = 0
-        dq = deque([s])
-        while dq:
-            u = dq.popleft()
+        dq = [s]; head = 0
+        while head < len(dq):
+            u = dq[head]; head += 1
+            lu = level[u] + 1
             for e in adj[u]:
                 if e[2] and level[e[0]] < 0:
-                    level[e[0]] = level[u] + 1
+                    level[e[0]] = lu
                     dq.append(e[0])
         if level[t] < 0:
             return flow

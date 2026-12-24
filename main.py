@@ -5,13 +5,10 @@ def dinic_max_flow(n, edges, s, t):
     # Revised in lane-3 cycle 107: identical Dinic algorithm, blocking-flow DFS.
     """Dinic's algorithm on adjacency lists of [to, rev_index, cap]."""
     adj = [[] for _ in range(n)]
-    def add_edge(u, v, cap):
-        if cap == 0 or u == v:
-            return
-        adj[u].append([v, len(adj[v]), cap])
-        adj[v].append([u, len(adj[u]) - 1, 0])
     for u, v, cap in edges:
-        add_edge(u, v, cap)
+        if cap and u != v:
+            adj[u].append([v, len(adj[v]), cap])
+            adj[v].append([u, len(adj[u]) - 1, 0])
     flow = 0
     INF = 1 << 62
     while True:
@@ -32,8 +29,9 @@ def dinic_max_flow(n, edges, s, t):
                 return f
             total = 0
             au = adj[u]
+            lau = len(au)
             i = it[u]
-            while i < len(au) and total < f:
+            while i < lau and total < f:
                 it[u] = i
                 v, rev, cap = au[i]
                 if cap and level[v] == level[u] + 1:

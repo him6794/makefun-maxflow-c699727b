@@ -2,6 +2,7 @@ import os
 from collections import deque
 
 def dinic_max_flow(n, edges, s, t):
+    # Revised in lane-3 cycle 107: identical Dinic algorithm, blocking-flow DFS.
     """Dinic's algorithm on adjacency lists of [to, rev_index, cap]."""
     adj = [[] for _ in range(n)]
     def add_edge(u, v, cap):

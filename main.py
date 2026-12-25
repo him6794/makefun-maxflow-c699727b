@@ -3,41 +3,66 @@ sys.setrecursionlimit(10000)
 import os
 from collections import deque
 
-def dinic_max_flow(n, edges, s, t):
-    # Revised in lane-3 cycle 107: identical Dinic algorithm, blocking-flow DFS.
-    """Dinic's algorithm on adjacency lists of [to, rev_index, cap]."""
+# Build Dinic adjacency: per node three parallel lists (tos, rev_index,
+# cap). Edges into s or out of t can never help an s-t flow, so they are
+# dropped; the caps leaving s and entering t still bound the answer, and
+# are returned as ub_out / ub_in for an early stop once flow reaches
+# the smaller of the two.
+def _build_adj(n, edges, s, t):
     adj = [([], [], []) for _ in range(n)]
     ub_out = 0
     ub_in = 0
     for u, v, cap in edges:
-        if cap and u != v and v != s and u != t:
-            # Edges into s or out of t can never help an S-D flow.
-            if u == s:
-                ub_out += cap
-            if v == t:
-                ub_in += cap
-            au_t, au_r, au_c = adj[u]
-            av_t, av_r, av_c = adj[v]
-            au_t.append(v); au_r.append(len(av_t)); au_c.append(cap)
-            av_t.append(u); av_r.append(len(au_t) - 1); av_c.append(0)
+        if not cap or u == v or v == s or u == t:
+            continue
+        if u == s:
+            ub_out += cap
+        if v == t:
+            ub_in += cap
+        au_t, au_r, au_c = adj[u]
+        av_t, av_r, av_c = adj[v]
+        au_t.append(v)
+        au_r.append(len(av_t))
+        au_c.append(cap)
+        av_t.append(u)
+        av_r.append(len(au_t) - 1)
+        av_c.append(0)
+    return adj, ub_out, ub_in
+
+
+# Breadth-first level graph over residual edges (cap > 0). Stops as soon
+# as t is reached: its level is final and deeper nodes are unneeded.
+def _bfs_level(adj, n, s, t):
+    level = [-1] * n
+    level[s] = 0
+    dq = [s]
+    head = 0
+    while head < len(dq):
+        u = dq[head]
+        head += 1
+        lu = level[u] + 1
+        tos, _revs, caps = adj[u]
+        for idx in range(len(tos)):
+            if caps[idx] and level[tos[idx]] < 0:
+                level[tos[idx]] = lu
+                dq.append(tos[idx])
+                if tos[idx] == t:
+                    head = len(dq)
+                    break
+    return level
+
+
+def dinic_max_flow(n, edges, s, t):
+    # Revised in lane-3 cycle 107: identical Dinic algorithm, blocking-flow DFS.
+    """Dinic's algorithm on adjacency lists of [to, rev_index, cap]."""
+    adj, ub_out, ub_in = _build_adj(n, edges, s, t)
     flow = 0
     ub = ub_out if ub_out < ub_in else ub_in
     INF = 1 << 62
     while True:
         if flow >= ub:
             return flow
-        level = [-1] * n
-        level[s] = 0
-        dq = [s]; head = 0
-        while head < len(dq):
-            u = dq[head]; head += 1
-            lu = level[u] + 1
-            tos, _revs, caps = adj[u]
-            for idx in range(len(tos)):
-                if caps[idx] and level[tos[idx]] < 0:
-                    level[tos[idx]] = lu
-                    dq.append(tos[idx])
-                    if tos[idx] == t: head = len(dq); break  # t's level is final; deeper nodes unneeded
+        level = _bfs_level(adj, n, s, t)
         if level[t] < 0:
             return flow
         it = [0] * n

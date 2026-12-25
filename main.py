@@ -45,9 +45,10 @@ def dinic_max_flow(n, edges, s, t):
             au = adj[u]
             lau = len(au)
             i = it[u]
+            lv = level[u] + 1
             while i < lau and total < f:
                 v, rev, cap = au[i]
-                if cap and level[v] == level[u] + 1:
+                if cap and level[v] == lv:
                     pushed = dfs(v, min(f - total, cap))
                     if pushed:
                         au[i][2] -= pushed

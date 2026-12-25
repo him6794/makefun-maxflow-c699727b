@@ -34,6 +34,7 @@ def dinic_max_flow(n, edges, s, t):
                 if e[2] and level[e[0]] < 0:
                     level[e[0]] = lu
                     dq.append(e[0])
+                    if e[0] == t: head = len(dq); break  # t's level is final; deeper nodes unneeded
         if level[t] < 0:
             return flow
         it = [0] * n

@@ -6,7 +6,7 @@ from collections import deque
 def dinic_max_flow(n, edges, s, t):
     # Revised in lane-3 cycle 107: identical Dinic algorithm, blocking-flow DFS.
     """Dinic's algorithm on adjacency lists of [to, rev_index, cap]."""
-    adj = [[] for _ in range(n)]
+    adj = [([], [], []) for _ in range(n)]
     ub_out = 0
     ub_in = 0
     for u, v, cap in edges:
@@ -16,8 +16,10 @@ def dinic_max_flow(n, edges, s, t):
                 ub_out += cap
             if v == t:
                 ub_in += cap
-            adj[u].append([v, len(adj[v]), cap])
-            adj[v].append([u, len(adj[u]) - 1, 0])
+            au_t, au_r, au_c = adj[u]
+            av_t, av_r, av_c = adj[v]
+            au_t.append(v); au_r.append(len(av_t)); au_c.append(cap)
+            av_t.append(u); av_r.append(len(au_t) - 1); av_c.append(0)
     flow = 0
     ub = ub_out if ub_out < ub_in else ub_in
     INF = 1 << 62
@@ -30,11 +32,12 @@ def dinic_max_flow(n, edges, s, t):
         while head < len(dq):
             u = dq[head]; head += 1
             lu = level[u] + 1
-            for e in adj[u]:
-                if e[2] and level[e[0]] < 0:
-                    level[e[0]] = lu
-                    dq.append(e[0])
-                    if e[0] == t: head = len(dq); break  # t's level is final; deeper nodes unneeded
+            tos, _revs, caps = adj[u]
+            for idx in range(len(tos)):
+                if caps[idx] and level[tos[idx]] < 0:
+                    level[tos[idx]] = lu
+                    dq.append(tos[idx])
+                    if tos[idx] == t: head = len(dq); break  # t's level is final; deeper nodes unneeded
         if level[t] < 0:
             return flow
         it = [0] * n
@@ -42,19 +45,18 @@ def dinic_max_flow(n, edges, s, t):
             if u == t:
                 return f
             total = 0
-            au = adj[u]
-            lau = len(au)
+            tos, revs, caps = adj[u]
+            lau = len(tos)
             i = it[u]
             lv = level[u] + 1
             while i < lau and total < f:
-                v, rev, cap = au[i]
-                if cap and level[v] == lv:
-                    pushed = dfs(v, min(f - total, cap))
+                if caps[i] and level[tos[i]] == lv:
+                    pushed = dfs(tos[i], min(f - total, caps[i]))
                     if pushed:
-                        au[i][2] -= pushed
-                        adj[v][rev][2] += pushed
+                        caps[i] -= pushed
+                        adj[tos[i]][2][revs[i]] += pushed
                         total += pushed
-                        if au[i][2]:
+                        if caps[i]:
                             continue
                 i += 1
             it[u] = i

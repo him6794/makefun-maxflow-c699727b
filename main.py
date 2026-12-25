@@ -22,6 +22,8 @@ def dinic_max_flow(n, edges, s, t):
     ub = ub_out if ub_out < ub_in else ub_in
     INF = 1 << 62
     while True:
+        if flow >= ub:
+            return flow
         level = [-1] * n
         level[s] = 0
         dq = [s]; head = 0
@@ -33,8 +35,6 @@ def dinic_max_flow(n, edges, s, t):
                     level[e[0]] = lu
                     dq.append(e[0])
         if level[t] < 0:
-            return flow
-        if flow >= ub:
             return flow
         it = [0] * n
         def dfs(u, f):
